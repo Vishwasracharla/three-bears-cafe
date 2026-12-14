@@ -318,3 +318,7 @@ a { color: var(--color-ink); }
 .js-motion .panel__pic { clip-path: inset(100% 0 0 0); }
 .js-motion .bear .head, .js-motion .bear .ear, .js-motion .sticker { animation: none; }
 .js-motion .party { clip-path: inset(0 var(--space-lg) round var(--radius-big)); }
+
+/* phones: the pinned bear scene needs the hero to let the swollen photo through and sit above the menu */
+.js-motion .hero.hero--pin { overflow: visible; position: relative; z-index: 3; }
+.js-motion .hero.hero--pin .bear { transition: none; }

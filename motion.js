@@ -8,6 +8,7 @@
 
   // smooth scroll
   const lenis = window.Lenis ? new Lenis({ lerp: 0.085 }) : null;
+  const mnav = document.getElementById('mnav');
   if (lenis) {
     lenis.on('scroll', ScrollTrigger.update);
     gsap.ticker.add((t) => lenis.raf(t * 1000));
@@ -17,10 +18,15 @@
       const el = id === '#top' ? 0 : document.querySelector(id);
       if (el === null) return;
       e.preventDefault();
-      lenis.scrollTo(el, { offset: -76, duration: 1.4 });
+      if (mnav && mnav.open) mnav.open = false;
+      lenis.start();
+      lenis.scrollTo(el, { offset: -76, duration: 1.4, force: true });
     }));
-    const mnav = document.getElementById('mnav');
-    if (mnav) mnav.addEventListener('toggle', () => (mnav.open ? lenis.stop() : lenis.start()));
+    if (mnav) {
+      mnav.addEventListener('toggle', () => (mnav.open ? lenis.stop() : lenis.start()));
+      document.addEventListener('click', (e) => { if (mnav.open && !mnav.contains(e.target)) mnav.open = false; });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && mnav.open) mnav.open = false; });
+    }
   }
 
   // headlines rise word by word
@@ -89,12 +95,32 @@
     return () => {};
   });
 
-  // phones and tablets: no pin, the bear just opens up as you leave the hero
+  // phones and tablets: the bear pins mid-screen, the ears fly off and the breakfast plate swells
+  // until its photograph fills the phone, then lifts away to the menu
   mm.add('(max-width: 60rem), (max-height: 32rem)', () => {
-    const st = { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true };
-    gsap.to('.ear--l', { x: -24, rotation: -14, ease: 'none', scrollTrigger: st });
-    gsap.to('.ear--r', { x: 24, rotation: 14, ease: 'none', scrollTrigger: st });
-    gsap.to('.bear .head', { y: 30, scale: 1.06, ease: 'none', scrollTrigger: st });
+    const bear = document.querySelector('.bear');
+    const head = document.querySelector('.bear .head');
+    document.querySelector('.hero').classList.add('hero--pin');
+    const tl = gsap.timeline({
+      defaults: { ease: 'none' },
+      scrollTrigger: { trigger: bear, start: 'center center', end: '+=95%', pin: true, scrub: 0.6, anticipatePin: 1, invalidateOnRefresh: true },
+    });
+    tl.to('.sticker', { opacity: 0, scale: 0.6, duration: 0.25 }, 0)
+      .to('.ear--l', { x: () => -innerWidth * 0.7, y: -120, rotation: -50, duration: 0.7 }, 0)
+      .to('.ear--r', { x: () => innerWidth * 0.7, y: -120, rotation: 50, duration: 0.7 }, 0)
+      .to(head, {
+        x: () => { const h = head.getBoundingClientRect(), b = bear.getBoundingClientRect(); return (b.left + b.width / 2) - (h.left + h.width / 2) + gsap.getProperty(head, 'x'); },
+        y: () => { const h = head.getBoundingClientRect(), b = bear.getBoundingClientRect(); return (b.top + b.height / 2) - (h.top + h.height / 2) + gsap.getProperty(head, 'y'); },
+        scale: () => (Math.hypot(innerWidth, innerHeight) / head.offsetWidth) * 1.1,
+        duration: 1,
+      }, 0.1);
+    // hero copy drifts away as it scrolls up
+    gsap.to('.hero__copy', { opacity: 0.25, y: -40, ease: 'none', scrollTrigger: { trigger: '.hero__copy', start: 'bottom 40%', end: 'bottom top', scrub: true } });
+    // menu rows rise in
+    gsap.utils.toArray('#p-1 .items li, .size').forEach((el) => {
+      gsap.from(el, { opacity: 0, y: 24, duration: 0.8, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 94%' } });
+    });
+    return () => document.querySelector('.hero').classList.remove('hero--pin');
   });
 
   addEventListener('load', () => ScrollTrigger.refresh());
